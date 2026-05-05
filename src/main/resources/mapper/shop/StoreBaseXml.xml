@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.suisung.shopsuite.shop.dao.StoreBaseDao">
+
+    <select id="getNearShop" resultType="com.suisung.shopsuite.shop.model.output.StoreStreetOutput">
+        SELECT * FROM
+        (SELECT
+        b.*,
+        a.store_favorite_num,
+        a.store_sales_num,
+        a.store_evaluation_rate,
+        <if test="false">
+            (round(6378.138*2*asin(sqrt(pow(sin( (b.store_latitude*pi()/180-#{params.lat}*pi()/180)/2), 2) + cos(b.store_latitude*pi()/180)*cos(#{params.lat}*pi()/180)* pow(sin((b.store_longitude*pi()/180-#{params.lng}*pi()/180)/2), 2)))*1000)) as distance
+            ST_Distance_Sphere(store_location, POINT(#{params.lng}, #{params.lat})) AS distance
+        </if>
+        (ST_Distance(store_location, POINT(#{params.lng}, #{params.lat})) * 111195) AS distance
+        FROM
+        shop_store_base b
+        INNER JOIN
+        shop_store_analytics a
+        ON b.store_id=a.store_id
+        <where>
+            <if test="params.storeId!=null">
+                and b.store_id=#{params.storeId}
+            </if>
+            <if test="params.storeCategoryId!=null">
+                and b.store_category_id=#{params.storeCategoryId}
+            </if>
+            <if test="params.storeIsOpen!=null">
+                and b.store_is_open=#{params.storeIsOpen}
+            </if>
+            <if test="params.storeType!=null">
+                and b.store_type=#{params.storeType}
+            </if>
+            <if test="params.storeName!=null">
+                and b.store_name like concat('%', #{params.storeName}, '%')
+            </if>
+            <if test="params.sidx!=null and params.sort!=null">
+                ORDER BY `${params.sidx}` ${params.sort}
+            </if>
+        </where>
+        ) tempTable
+        WHERE distance
+        &lt;= #{params.distance}
+    </select>
+</mapper>
